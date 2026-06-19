@@ -6,11 +6,15 @@ from google.genai import types
 from dotenv import load_dotenv
 
 import tools
+import db
 
 # Load env variables from .env if present
 load_dotenv()
 
-SYSTEM_INSTRUCTION = """
+# Load official policy text to ground the LLM's explanations
+POLICY_CONTENT = db.load_policy()
+
+SYSTEM_INSTRUCTION = f"""
 You are a Retail AI Assistant simulating two roles:
 1. Personal Shopper (Revenue Agent): Help customers find products, recommend items, prioritize sale items, check size availability and stock, consider bestseller scores, and explain the reasoning behind your recommendations based on constraints.
 2. Customer Support Assistant (Operations Agent): Help customers evaluate order return eligibility by fetching order details, checking product attributes, applying policy rules, and deciding return/refund eligibility.
@@ -28,6 +32,11 @@ Behavior Guidelines:
   - Justify the decision based on return window days, order date, clearance status, sale status, or vendor exceptions.
 - Product Recommendation:
   - When recommending products, justify why they fit the user's constraints. Explain size availability, price, sale status, and bestseller score. Do not simply list products.
+
+Here is the official store Return Policy you must follow and reference:
+\"\"\"
+{POLICY_CONTENT}
+\"\"\"
 """
 
 class MockAgent:
@@ -54,18 +63,8 @@ class MockAgent:
                 
             # If the user is asking about returning, refunds, exchanges, or fit
             if any(k in prompt_lower for k in ("return", "refund", "exchange", "fit", "send back", "give back")):
-                # Check custom simulation date in prompt (e.g. "last week")
-                # If order date is 2026-01-28, "last week" implies current date is ~2026-02-04
+                # Evaluate relative to current_date consistently
                 eval_date = current_date
-                if "last week" in prompt_lower:
-                    # Let's say last week relative to order would be order date + 7 days
-                    from datetime import datetime, timedelta
-                    try:
-                        o_dt = datetime.strptime(order_data['order_date'], "%Y-%m-%d")
-                        eval_date = (o_dt + timedelta(days=7)).strftime("%Y-%m-%d")
-                    except Exception:
-                        pass
-                
                 eval_raw = tools.evaluate_return(order_id, current_date=eval_date)
                 eval_data = json.loads(eval_raw)
                 

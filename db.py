@@ -5,9 +5,21 @@ import ast
 # Paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, 'data')
-PRODUCTS_CSV = os.path.join(DATA_DIR, 'product_inventory.csv')
-ORDERS_CSV = os.path.join(DATA_DIR, 'orders.csv')
-POLICY_TXT = os.path.join(DATA_DIR, 'policy.txt')
+
+def resolve_path(filename: str) -> str:
+    # Try the data subdirectory first
+    path_data = os.path.join(DATA_DIR, filename)
+    if os.path.exists(path_data):
+        return path_data
+    # Fallback to base directory
+    path_base = os.path.join(BASE_DIR, filename)
+    if os.path.exists(path_base):
+        return path_base
+    return path_data # Default fallback
+
+PRODUCTS_CSV = resolve_path('product_inventory.csv')
+ORDERS_CSV = resolve_path('orders.csv')
+POLICY_TXT = resolve_path('policy.txt')
 
 def parse_bool(val: str) -> bool:
     return val.strip().lower() in ('true', '1', 'yes')
@@ -15,6 +27,8 @@ def parse_bool(val: str) -> bool:
 def load_products():
     products = []
     if not os.path.exists(PRODUCTS_CSV):
+        # Programmatic warning for debug visibility
+        print(f"[WARNING] Product inventory CSV not found at {PRODUCTS_CSV}")
         return products
         
     with open(PRODUCTS_CSV, mode='r', encoding='utf-8') as f:
@@ -54,6 +68,7 @@ def load_products():
 def load_orders():
     orders = []
     if not os.path.exists(ORDERS_CSV):
+        print(f"[WARNING] Orders CSV not found at {ORDERS_CSV}")
         return orders
         
     with open(ORDERS_CSV, mode='r', encoding='utf-8') as f:
@@ -72,6 +87,7 @@ def load_orders():
 
 def load_policy() -> str:
     if not os.path.exists(POLICY_TXT):
+        print(f"[WARNING] Policy text not found at {POLICY_TXT}")
         return ""
     with open(POLICY_TXT, mode='r', encoding='utf-8') as f:
         return f.read()
