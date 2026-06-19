@@ -44,8 +44,28 @@ def search_products(
     for p in products:
         # 1. Filter by query (tokenized match to support search terms like 'modest evening gown')
         if query:
-            ignore_words = {'gown', 'gowns', 'dress', 'dresses', 'style', 'item', 'clothing', 'need', 'want', 'buy', 'prefer', 'something', 'under', 'size'}
-            words = [w.strip().lower() for w in query.replace(',', ' ').replace(';', ' ').split() if w.strip() and w.strip().lower() not in ignore_words]
+            # We strip stop words, prepositions, numbers, and pronouns.
+            # Numbers are ignored because price and size limits are handled by specific filters.
+            stop_words = {
+                'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 
+                'he', 'him', 'his', 'she', 'her', 'it', 'its', 'they', 'them', 'their', 'what', 'which', 
+                'who', 'whom', 'this', 'that', 'these', 'those', 'am', 'is', 'are', 'was', 'were', 'be', 
+                'been', 'being', 'have', 'has', 'had', 'having', 'do', 'does', 'did', 'doing', 'a', 'an', 
+                'the', 'and', 'but', 'if', 'or', 'because', 'as', 'until', 'while', 'of', 'at', 'by', 'for', 
+                'with', 'about', 'against', 'between', 'into', 'through', 'during', 'before', 'after', 
+                'above', 'below', 'to', 'from', 'up', 'down', 'in', 'out', 'on', 'off', 'over', 'under', 
+                'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where', 'why', 'how', 'all', 
+                'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 
+                'only', 'own', 'same', 'so', 'than', 'too', 'very', 's', 't', 'can', 'will', 'just', 'don', 
+                'should', 'now', 'gown', 'gowns', 'dress', 'dresses', 'style', 'item', 'clothing', 'need', 
+                'want', 'buy', 'prefer', 'something', 'size', 'preferring', 'looking'
+            }
+            # Extract alphabetic words that are not in the stop_words set
+            words = [
+                w.strip().lower() 
+                for w in query.replace(',', ' ').replace(';', ' ').split() 
+                if w.strip() and w.strip().lower().isalpha() and w.strip().lower() not in stop_words
+            ]
             if words:
                 matched_all = True
                 for word in words:
@@ -58,12 +78,14 @@ def search_products(
                 if not matched_all:
                     continue
             else:
-                q = query.lower()
-                in_title = q in p['title'].lower()
-                in_vendor = q in p['vendor'].lower()
-                in_tags = any(q in t for t in p['tags'])
-                if not (in_title or in_vendor or in_tags):
-                    continue
+                # Fallback to direct substring search if all tokens are stripped or query is empty/numbers-only
+                q = query.lower().strip()
+                if q:
+                    in_title = q in p['title'].lower()
+                    in_vendor = q in p['vendor'].lower()
+                    in_tags = any(q in t for t in p['tags'])
+                    if not (in_title or in_vendor or in_tags):
+                        continue
                 
         # 2. Filter by size (must be in sizes_available AND stock must be > 0)
         if size:
