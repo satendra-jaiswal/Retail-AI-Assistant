@@ -3,6 +3,7 @@ from datetime import datetime
 import json
 
 def search_products(
+    filters: dict = None,
     query: str = None, 
     size: str = None, 
     max_price: float = None, 
@@ -16,6 +17,7 @@ def search_products(
     Matches are prioritized with sale items first and then sorted by bestseller_score (highest first).
     
     Args:
+        filters: A dictionary containing any of the filter arguments below.
         query: Search term to match against product title, tags, or vendor.
         size: Size to filter by (e.g. '8', '14'). Only returns products where this size is available and has stock > 0.
         max_price: Maximum price filter.
@@ -24,6 +26,15 @@ def search_products(
         vendor: Filter by vendor name.
         tags: Comma-separated list of tags to filter by. Product must match at least one of these tags.
     """
+    if filters and isinstance(filters, dict):
+        query = filters.get('query', query)
+        size = filters.get('size', size)
+        max_price = filters.get('max_price', max_price)
+        is_sale = filters.get('is_sale', is_sale)
+        is_clearance = filters.get('is_clearance', is_clearance)
+        vendor = filters.get('vendor', vendor)
+        tags = filters.get('tags', tags)
+
     products = db.get_products()
     results = []
     
