@@ -58,7 +58,8 @@ def search_products(
                 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 
                 'only', 'own', 'same', 'so', 'than', 'too', 'very', 's', 't', 'can', 'will', 'just', 'don', 
                 'should', 'now', 'gown', 'gowns', 'dress', 'dresses', 'style', 'item', 'clothing', 'need', 
-                'want', 'buy', 'prefer', 'something', 'size', 'preferring', 'looking'
+                'want', 'buy', 'prefer', 'something', 'size', 'preferring', 'looking', 'bestsellers', 
+                'bestseller', 'preferred', 'styles'
             }
             # Extract alphabetic words that are not in the stop_words set
             words = [
@@ -77,8 +78,8 @@ def search_products(
                         break
                 if not matched_all:
                     continue
-            else:
-                # Fallback to direct substring search if all tokens are stripped or query is empty/numbers-only
+            elif len(query.split()) <= 2:
+                # Fallback to direct substring search if all tokens are stripped but it's a short query (e.g. 'gown')
                 q = query.lower().strip()
                 if q:
                     in_title = q in p['title'].lower()
